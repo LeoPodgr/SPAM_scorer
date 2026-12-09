@@ -1,0 +1,13 @@
+{
+  "model_version": "sms-bge-m3",
+  "train_rows": 4127,
+  "test_rows": 1032,
+  "precision_spam": 0.9761904761904762,
+  "recall_spam": 0.9609375,
+  "f1_spam": 0.968503937007874,
+  "average_precision": 0.985570407326708,
+  "tn": 901,
+  "fp": 3,
+  "fn": 5,
+  "tp": 123
+}

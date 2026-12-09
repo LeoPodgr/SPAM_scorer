@@ -1,0 +1,2 @@
+confluent-kafka==2.10.0
+loguru==0.8.0

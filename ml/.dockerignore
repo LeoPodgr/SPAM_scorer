@@ -1,0 +1,6 @@
+**
+!*.py
+!requirements.txt
+!model
+model/*
+!model/spam.cbm

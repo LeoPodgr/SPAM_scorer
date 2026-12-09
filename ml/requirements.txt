@@ -1,0 +1,9 @@
+torch==2.8.0
+transformers==4.55.4
+sentence-transformers==5.1.2
+catboost==1.2.8
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+confluent-kafka==2.10.0
+loguru==0.8.0
