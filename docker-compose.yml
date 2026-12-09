@@ -98,6 +98,21 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  ui:
+    build: ./ui
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: sms.raw
+      POSTGRES_DSN: postgresql://${POSTGRES_USER:-sms_user}:${POSTGRES_PASSWORD:-sms_password}@postgres:5432/${POSTGRES_DB:-sms_db}
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   airflow:
     image: apache/airflow:3.1.8
     command: standalone
