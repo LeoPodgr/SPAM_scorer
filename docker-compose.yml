@@ -98,6 +98,45 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  airflow:
+    image: apache/airflow:3.1.8
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW_CONN_SMS_POSTGRES: >-
+        {"conn_type":"postgres","host":"postgres","port":5432,
+        "schema":"${POSTGRES_DB:-sms_db}","login":"${POSTGRES_USER:-sms_user}",
+        "password":"${POSTGRES_PASSWORD:-sms_password}"}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - airflow_data:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.0
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sms_db}
+      POSTGRES_USER: ${POSTGRES_USER:-sms_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sms_password}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   kafka_data:
   postgres_data:
+  airflow_data:
+  grafana_data:

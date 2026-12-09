@@ -10,6 +10,8 @@
 - `sms-scorer` — ML-сервис команды, читает `sms.raw`, публикует в `sms.predictions`.
 - `simulator` — отправляет синтетические SMS в `sms.raw`.
 - `db-writer` — читает `sms.predictions` и идемпотентно сохраняет события в PostgreSQL.
+- `airflow` — раз в минуту обновляет витрину предсказаний в PostgreSQL.
+- `grafana` — показывает количество SMS и долю предсказанного спама.
 
 ## Запуск
 
@@ -63,8 +65,19 @@ docker compose down -v
 docker compose up --build
 ```
 
-## Интеграция с Airflow и UI
+## Airflow и Grafana
 
-Airflow и Streamlit подключаются к сервису `postgres` по адресу `postgres:5432`, используя базу `sms_db` и таблицу `sms_predictions`. Для подключения из другого контейнера hostname `localhost` использовать нельзя.
+Airflow запускает DAG `sms_metrics` раз в минуту. Он группирует `sms_predictions` по времени отправки SMS (`event_time`, в UTC) и записывает результат в `public.sms_metrics_minute`. Каждый запуск пересчитывает витрину целиком, поэтому в неё попадают и записи, пришедшие с задержкой. Grafana читает витрину из `postgres:5432`. Доля спама рассчитывается по предсказаниям модели.
 
-Таблица содержит `event_time`, `prediction`, `spam_probability`, `model_version`, `scored_at` и `ingested_at`. На её основе можно строить почасовые/дневные витрины и графики количества spam/ham и среднего spam score.
+Streamlit может читать исходные предсказания из `sms_db.public.sms_predictions` по тому же адресу `postgres:5432`.
+
+После запуска Compose:
+
+1. Откройте [Airflow](http://localhost:8080), войдите как `admin` и найдите DAG `sms_metrics`. Пароль можно посмотреть командой `docker compose exec airflow cat /opt/airflow/simple_auth_manager_passwords.json.generated`. Дождитесь автоматического запуска со статусом `success`.
+2. После того как скорер обработает сообщения, проверьте, что в витрине появились строки.
+
+   ```bash
+   docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM public.sms_metrics_minute ORDER BY minute DESC LIMIT 10"'
+   ```
+
+3. Откройте [дашборд SMS monitoring](http://localhost:3000/d/sms-monitoring/sms-monitoring). При первом входе логин и пароль `admin`. Сверьте графики с витриной и дождитесь появления следующего интервала.
